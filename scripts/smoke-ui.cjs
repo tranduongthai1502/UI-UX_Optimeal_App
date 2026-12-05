@@ -10,6 +10,7 @@ const path = require("node:path");
   });
   const page = await context.newPage();
   const errors = [];
+  page.on('console',message=>{if(message.type()==='error'){errors.push(message.text());console.error('CONSOLE',message.text());}});
   page.on("pageerror", (error) => {
     errors.push(error.message);
     console.error("RUNTIME", error.message);

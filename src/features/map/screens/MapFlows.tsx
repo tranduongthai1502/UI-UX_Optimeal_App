@@ -803,7 +803,7 @@ export function TicketScreen() {
           secondary
           onPress={() => go("scanner", { id: t.id })}
         />
-      )}{" "}
+      )}
       {active &&
         (confirm ? (
           <Card>

@@ -108,8 +108,7 @@ export function SetupProcessingScreen() {
               strokeDasharray={`${circumference} ${circumference}`}
               strokeDashoffset={strokeDashoffset}
               strokeLinecap="round"
-              rotation="-90"
-              origin="100, 100"
+              transform="rotate(-90 100 100)"
               fill="none"
             />
           </Svg>
