@@ -1,4 +1,4 @@
-export type UserRole = 'individual' | 'merchant' | 'charity_kitchen';
+export type UserRole = "individual" | "merchant" | "charity_kitchen";
 
 export interface UserImpactStats {
   kgShared: number;
@@ -21,9 +21,10 @@ export interface User {
   stats: UserImpactStats;
 }
 
-export type FoodCategory = 'produce' | 'cooked_meal' | 'dry_goods' | 'fresh_raw';
-export type BatchUnit = 'suat' | 'phan' | 'kg' | 'thung';
-export type BatchStatus = 'open' | 'completed' | 'closed' | 'expired';
+export type FoodCategory =
+  "produce" | "cooked_meal" | "dry_goods" | "fresh_raw";
+export type BatchUnit = "suat" | "phan" | "kg" | "thung";
+export type BatchStatus = "open" | "completed" | "closed" | "expired";
 
 export interface FoodBatch {
   id: string;
@@ -50,7 +51,8 @@ export interface FoodBatch {
   status: BatchStatus;
 }
 
-export type ReservationStatus = 'active' | 'handed_over' | 'cancelled' | 'expired';
+export type ReservationStatus =
+  "active" | "handed_over" | "cancelled" | "expired";
 
 export interface Reservation {
   id: string;
@@ -74,7 +76,7 @@ export interface Ingredient {
   unit: string;
   expiryDate: string;
   isExpiringSoon24h: boolean;
-  source: 'manual' | 'ai_scan' | 'batch_rescue';
+  source: "manual" | "ai_scan" | "batch_rescue";
 }
 
 export interface RecipeStep {

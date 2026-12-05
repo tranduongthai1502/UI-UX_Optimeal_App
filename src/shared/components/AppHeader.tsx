@@ -1,7 +1,7 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ArrowLeft, Bell, Leaf, User } from 'lucide-react-native';
-import { colors, radius, spacing, typography } from '../../theme';
+import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ArrowLeft, Bell, Leaf, User } from "lucide-react-native";
+import { colors, radius, spacing, typography } from "../../theme";
 
 interface AppHeaderProps {
   title: string;
@@ -54,9 +54,9 @@ export function AppHeader({
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     backgroundColor: colors.surface,
@@ -64,14 +64,14 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   left: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.md,
     flex: 1,
   },
   right: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.sm,
   },
   brandBadge: {
@@ -79,27 +79,27 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: radius.full,
     backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   iconCircle: {
     width: 36,
     height: 36,
     borderRadius: radius.full,
     backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   profileCircle: {
     width: 36,
     height: 36,
     borderRadius: radius.full,
     backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   unreadDot: {
-    position: 'absolute',
+    position: "absolute",
     top: 7,
     right: 8,
     width: 8,
