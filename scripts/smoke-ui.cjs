@@ -19,6 +19,9 @@ const path = require("node:path");
   const base = process.env.OPTIMEAL_URL ?? "http://localhost:8090";
   const out = path.resolve("artifacts/screenshots");
   fs.mkdirSync(out, { recursive: true });
+  await page.goto(base + '/auth/Splash');
+  await page.waitForURL('**/auth/Onboarding',{timeout:12000});
+  console.log('PASS cold Splash -> Onboarding with actual theme imports');
   await page.goto(base + "/auth/Register");
   await page.waitForTimeout(1500);
   console.log(

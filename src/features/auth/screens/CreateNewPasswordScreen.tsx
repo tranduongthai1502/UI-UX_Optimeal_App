@@ -11,8 +11,9 @@ import {
 } from "lucide-react-native";
 import { AuthScreenProps } from "../../../navigation/authTypes";
 
-import { AppButton, AppInput } from "../../../shared/components";
-import { colors, radius, spacing, typography } from "../../../theme";
+import { AppButton } from "../../../shared/components/AppButton";
+import { AppInput } from "../../../shared/components/AppInput";
+import { colors, radius, spacing, typography } from "../../../theme/tokens";
 import { AuthTopBar } from "../components/AuthTopBar";
 
 type Props = AuthScreenProps<"CreateNewPassword">;

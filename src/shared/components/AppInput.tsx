@@ -9,7 +9,7 @@ import {
   ViewStyle,
 } from "react-native";
 import { Eye, EyeOff } from "lucide-react-native";
-import { colors, radius, spacing, typography } from "../../theme";
+import { colors, radius, spacing, typography } from "../../theme/tokens";
 
 interface AppInputProps extends TextInputProps {
   label?: string;

@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowLeft, Bell, Leaf, User } from "lucide-react-native";
-import { colors, radius, spacing, typography } from "../../theme";
+import { colors, radius, spacing, typography } from "../../theme/tokens";
 
 interface AppHeaderProps {
   title: string;

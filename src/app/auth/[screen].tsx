@@ -1,23 +1,36 @@
 import React, { useEffect } from "react";
 import { router, useLocalSearchParams } from "expo-router";
-import * as Auth from "../../features/auth";
+import { SplashScreen } from '../../features/auth/screens/SplashScreen';
+import { OnboardingScreen } from '../../features/auth/screens/OnboardingScreen';
+import { LoginScreen } from '../../features/auth/screens/LoginScreen';
+import { LoginSuccessScreen } from '../../features/auth/screens/LoginSuccessScreen';
+import { RegisterScreen } from '../../features/auth/screens/RegisterScreen';
+import { OtpVerificationScreen } from '../../features/auth/screens/OtpVerificationScreen';
+import { RegisterSuccessScreen } from '../../features/auth/screens/RegisterSuccessScreen';
+import { ForgotPasswordScreen } from '../../features/auth/screens/ForgotPasswordScreen';
+import { CreateNewPasswordScreen } from '../../features/auth/screens/CreateNewPasswordScreen';
+import { ResetPasswordSuccessScreen } from '../../features/auth/screens/ResetPasswordSuccessScreen';
+import { RoleSelectionScreen } from '../../features/auth/screens/RoleSelectionScreen';
+import { ProfileSetupScreen } from '../../features/auth/screens/ProfileSetupScreen';
+import { PermissionsScreen } from '../../features/auth/screens/PermissionsScreen';
+import { SetupProcessingScreen } from '../../features/auth/screens/SetupProcessingScreen';
 import { useAuthStore } from "../../features/auth/store/authStore";
 import type { AuthNavigation } from "../../navigation/authTypes";
 const screens = {
-  Splash: Auth.SplashScreen,
-  Onboarding: Auth.OnboardingScreen,
-  Login: Auth.LoginScreen,
-  LoginSuccess: Auth.LoginSuccessScreen,
-  Register: Auth.RegisterScreen,
-  OtpVerification: Auth.OtpVerificationScreen,
-  RegisterSuccess: Auth.RegisterSuccessScreen,
-  ForgotPassword: Auth.ForgotPasswordScreen,
-  CreateNewPassword: Auth.CreateNewPasswordScreen,
-  ResetPasswordSuccess: Auth.ResetPasswordSuccessScreen,
-  RoleSelection: Auth.RoleSelectionScreen,
-  ProfileSetup: Auth.ProfileSetupScreen,
-  Permissions: Auth.PermissionsScreen,
-  SetupProcessing: Auth.SetupProcessingScreen,
+  Splash: SplashScreen,
+  Onboarding: OnboardingScreen,
+  Login: LoginScreen,
+  LoginSuccess: LoginSuccessScreen,
+  Register: RegisterScreen,
+  OtpVerification: OtpVerificationScreen,
+  RegisterSuccess: RegisterSuccessScreen,
+  ForgotPassword: ForgotPasswordScreen,
+  CreateNewPassword: CreateNewPasswordScreen,
+  ResetPasswordSuccess: ResetPasswordSuccessScreen,
+  RoleSelection: RoleSelectionScreen,
+  ProfileSetup: ProfileSetupScreen,
+  Permissions: PermissionsScreen,
+  SetupProcessing: SetupProcessingScreen,
 };
 export default function AuthRoute() {
   const params = useLocalSearchParams<{
@@ -46,7 +59,7 @@ export default function AuthRoute() {
     });
   };
   const Component = (screens[name] ??
-    Auth.LoginScreen) as unknown as React.ComponentType<{
+    LoginScreen) as unknown as React.ComponentType<{
     navigation: AuthNavigation;
     route: { params: { flow: string; phoneDisplay: string } };
   }>;

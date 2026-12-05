@@ -15,9 +15,10 @@ import {
 } from "lucide-react-native";
 import { AuthScreenProps } from "../../../navigation/authTypes";
 
-import { AppButton, ProgressStepsBar } from "../../../shared/components";
-import { UserRole } from "../../../shared/types";
-import { colors, radius, shadows, spacing, typography } from "../../../theme";
+import { AppButton } from "../../../shared/components/AppButton";
+import { ProgressStepsBar } from "../../../shared/components/ProgressStepsBar";
+import type { UserRole } from "../../../shared/types/domain";
+import { colors, radius, shadows, spacing, typography } from "../../../theme/tokens";
 import { AuthTopBar } from "../components/AuthTopBar";
 import { useAuthStore } from "../store/authStore";
 

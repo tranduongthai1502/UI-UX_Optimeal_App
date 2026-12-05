@@ -7,6 +7,10 @@ const vm = require("node:vm");
 const ts = require("typescript");
 const root = path.resolve(__dirname, "..");
 const names = new Proxy({}, { get: (_, key) => key });
+const actualTheme={};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root,'src/theme/tokens.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:actualTheme});
+assert.equal(actualTheme.spacing['2xl'],24,'Actual theme spacing must exist before importing screens');
+assert.equal(actualTheme.colors.primary,'#146C43');
 
 function screen(file, exportName, props = {}, store = {}) {
   const state = [];
@@ -74,14 +78,7 @@ function screen(file, exportName, props = {}, store = {}) {
     if (spec.includes("store/authStore") || spec === "../../auth") {
       return { useAuthStore: (selector) => selector(store) };
     }
-    if (spec.includes("theme"))
-      return {
-        colors: names,
-        radius: names,
-        spacing: names,
-        typography: names,
-        shadows: names,
-      };
+    if (spec.includes("theme")) return actualTheme;
     return names;
   };
   const output = ts.transpileModule(
@@ -151,6 +148,7 @@ const navigation = {
   goBack() {},
 };
 const auth = "src/features/auth/screens/";
+assert.ok(screen(auth+'SplashScreen.tsx','SplashScreen',{navigation}).render(),'Splash must load using the actual theme tokens');
 
 // Register validation, then actual form -> registration OTP.
 const register = screen(auth + "RegisterScreen.tsx", "RegisterScreen", {

@@ -4,8 +4,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowRight, Leaf, Pencil, ShieldCheck } from "lucide-react-native";
 import { AuthScreenProps } from "../../../navigation/authTypes";
 
-import { AppButton } from "../../../shared/components";
-import { colors, radius, spacing, typography } from "../../../theme";
+import { AppButton } from "../../../shared/components/AppButton";
+import { colors, radius, spacing, typography } from "../../../theme/tokens";
 import { AuthTopBar } from "../components/AuthTopBar";
 import { OtpCodeSection } from "../components/OtpCodeSection";
 
