@@ -1,25 +1,29 @@
-import { create } from 'zustand';
-import { User, UserRole } from '../../../shared/types';
+import { create } from "zustand";
+import { User, UserRole } from "../../../shared/types";
 
 interface AuthState {
   isAuthenticated: boolean;
   hasCompletedOnboarding: boolean;
+  showFirstTimeGuide: boolean;
   user: User | null;
   selectedRole: UserRole;
   setRole: (role: UserRole) => void;
   loginMock: (role?: UserRole) => void;
+  completeSetup: () => void;
+  dismissFirstTimeGuide: () => void;
+  reopenFirstTimeGuide: () => void;
   logout: () => void;
 }
 
 const DEFAULT_USER: User = {
-  id: 'u-001',
-  fullName: 'Nguyễn Văn Minh',
-  phone: '0912345456',
-  role: 'charity_kitchen',
+  id: "u-001",
+  fullName: "Nguyễn Văn Minh",
+  phone: "0912345456",
+  role: "individual",
   level: 5,
-  levelTitle: 'Người gieo mầm',
+  levelTitle: "Người gieo mầm",
   ecoPoints: 2840,
-  referralCode: 'CK-MINH77',
+  referralCode: "CK-MINH77",
   stats: {
     kgShared: 142.5,
     rescueCount: 28,
@@ -31,8 +35,9 @@ const DEFAULT_USER: User = {
 export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: false,
   hasCompletedOnboarding: false,
+  showFirstTimeGuide: true,
   user: null,
-  selectedRole: 'individual',
+  selectedRole: "individual",
   setRole: (selectedRole) => set({ selectedRole }),
   loginMock: (role) =>
     set((state) => {
@@ -44,6 +49,15 @@ export const useAuthStore = create<AuthState>((set) => ({
         user: { ...DEFAULT_USER, role: nextRole },
       };
     }),
+  completeSetup: () =>
+    set((state) => ({
+      isAuthenticated: true,
+      hasCompletedOnboarding: true,
+      showFirstTimeGuide: true,
+      user: { ...DEFAULT_USER, role: state.selectedRole },
+    })),
+  dismissFirstTimeGuide: () => set({ showFirstTimeGuide: false }),
+  reopenFirstTimeGuide: () => set({ showFirstTimeGuide: true }),
   logout: () =>
     set({
       isAuthenticated: false,

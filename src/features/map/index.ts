@@ -1,1 +1,1 @@
-export * from './screens/FoodMapScreen';
+export * from "./screens/FoodMapScreen";

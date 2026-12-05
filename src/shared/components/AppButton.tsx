@@ -1,14 +1,14 @@
-import React from 'react';
+import React from "react";
 import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
   ViewStyle,
-} from 'react-native';
-import { colors, radius, spacing, typography } from '../../theme';
+} from "react-native";
+import { colors, radius, spacing, typography } from "../../theme";
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'urgent';
+type ButtonVariant = "primary" | "secondary" | "outline" | "danger" | "urgent";
 
 interface AppButtonProps {
   title: string;
@@ -21,7 +21,10 @@ interface AppButtonProps {
   style?: ViewStyle;
 }
 
-const VARIANT_STYLES: Record<ButtonVariant, { bg: string; text: string; border?: string }> = {
+const VARIANT_STYLES: Record<
+  ButtonVariant,
+  { bg: string; text: string; border?: string }
+> = {
   primary: { bg: colors.primary, text: colors.textInverse },
   secondary: { bg: colors.surfaceMuted, text: colors.textPrimary },
   outline: { bg: colors.surface, text: colors.primary, border: colors.primary },
@@ -32,7 +35,7 @@ const VARIANT_STYLES: Record<ButtonVariant, { bg: string; text: string; border?:
 export function AppButton({
   title,
   onPress,
-  variant = 'primary',
+  variant = "primary",
   disabled = false,
   loading = false,
   leftIcon,
@@ -49,7 +52,7 @@ export function AppButton({
         styles.base,
         {
           backgroundColor: palette.bg,
-          borderColor: palette.border ?? 'transparent',
+          borderColor: palette.border ?? "transparent",
           borderWidth: palette.border ? 1 : 0,
           opacity: disabled ? 0.5 : pressed ? 0.88 : 1,
         },
@@ -74,14 +77,14 @@ const styles = StyleSheet.create({
     minHeight: 48,
     borderRadius: radius.full,
     paddingHorizontal: spacing.xl,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: spacing.sm,
   },
   label: {
     ...typography.bodyMedium,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: "700",
   },
 });

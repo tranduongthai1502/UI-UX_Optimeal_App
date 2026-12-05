@@ -1,10 +1,10 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export const STORAGE_KEYS = {
-  AUTH_TOKEN: '@optimeal/auth_token',
-  USER_PROFILE: '@optimeal/user_profile',
-  OFFLINE_TICKETS: '@optimeal/offline_tickets',
-  DRAFT_BATCH: '@optimeal/draft_batch',
+  AUTH_TOKEN: "@optimeal/auth_token",
+  USER_PROFILE: "@optimeal/user_profile",
+  OFFLINE_TICKETS: "@optimeal/offline_tickets",
+  DRAFT_BATCH: "@optimeal/draft_batch",
 } as const;
 
 export const storage = {

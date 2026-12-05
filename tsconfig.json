@@ -1,5 +1,7 @@
 {
   "extends": "expo/tsconfig.base",
+  "include": ["src/**/*.ts", "src/**/*.tsx", "App.tsx", "index.ts", "expo-env.d.ts"],
+  "exclude": ["node_modules", "dist", "artifacts", "scripts"],
   "compilerOptions": {
     "strict": true,
     "paths": {

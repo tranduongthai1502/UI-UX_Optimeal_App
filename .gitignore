@@ -2,6 +2,9 @@
 
 # dependencies
 node_modules/
+artifacts/
+playwright-report/
+test-results/
 
 # Expo
 .expo/

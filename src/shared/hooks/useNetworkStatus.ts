@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import NetInfo from '@react-native-community/netinfo';
+import { useEffect, useState } from "react";
+import NetInfo from "@react-native-community/netinfo";
 
 /**
  * Theo dõi trạng thái kết nối mạng cho Offline Mode (05.14).
@@ -9,7 +9,9 @@ export function useNetworkStatus() {
 
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
-      setIsConnected(Boolean(state.isConnected && state.isInternetReachable !== false));
+      setIsConnected(
+        Boolean(state.isConnected && state.isInternetReachable !== false),
+      );
     });
     return () => unsubscribe();
   }, []);

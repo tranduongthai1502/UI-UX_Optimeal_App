@@ -1,1 +1,1 @@
-export * from './screens/KitchenDashboardScreen';
+export * from "./screens/KitchenDashboardScreen";
