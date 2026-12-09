@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "Optimeal",
+    "slug": "optimeal",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/optimeal-logo.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Optimeal cần quyền camera để quét mã QR bàn giao và nhận diện nguyên liệu bằng AI.",
+        "NSPhotoLibraryUsageDescription": "Optimeal cần quyền thư viện ảnh để tải ảnh món ăn, giấy phép VSATTP và bằng chứng sự cố.",
+        "NSLocationWhenInUseUsageDescription": "Optimeal cần vị trí của bạn để hiển thị các điểm chia sẻ thực phẩm và bếp thiện nguyện gần nhất."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#146C43",
+        "foregroundImage": "./assets/optimeal-logo.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "READ_MEDIA_IMAGES"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-sharing",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Optimeal cần vị trí để tìm thực phẩm cứu trợ quanh bạn."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Optimeal cần quyền camera để quét mã QR và nhận diện nguyên liệu."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Optimeal cần truy cập ảnh để tải ảnh món ăn và hồ sơ."
+        }
+      ],
+      "expo-notifications"
+    ]
+  }
+}
