@@ -21,9 +21,9 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react-native";
-import { AppButton } from "../../../shared/components";
-import { colors, radius, shadows, spacing, typography } from "../../../theme";
-import { useAuthStore } from "../../auth";
+import { AppButton } from "../../../shared/components/AppButton";
+import { colors, radius, shadows, spacing, typography } from "../../../theme/tokens";
+import { useAuthStore } from "../../auth/store/authStore";
 import { TooltipGuideModal } from "../components/TooltipGuideModal";
 import { go } from "../../../ui/kit";
 

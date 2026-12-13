@@ -2,6 +2,8 @@
 
 # dependencies
 node_modules/
+node_modules
+.node_modules-icloud-backup/
 artifacts/
 playwright-report/
 test-results/
@@ -35,6 +37,7 @@ yarn-error.*
 
 # local env files
 .env*.local
+.env
 
 # typescript
 *.tsbuildinfo

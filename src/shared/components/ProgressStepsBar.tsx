@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Leaf } from "lucide-react-native";
-import { colors, radius, spacing, typography } from "../../theme";
+import { colors, radius, spacing, typography } from "../../theme/tokens";
 
 interface ProgressStepsBarProps {
   stepLabel: string;

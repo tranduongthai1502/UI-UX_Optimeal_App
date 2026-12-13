@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { MonitorCheck } from "lucide-react-native";
 import { AuthScreenProps } from "../../../navigation/authTypes";
 
-import { colors, radius, shadows, spacing, typography } from "../../../theme";
+import { colors, radius, shadows, spacing, typography } from "../../../theme/tokens";
 import { SuccessFeedbackView } from "../components/SuccessFeedbackView";
 
 type Props = AuthScreenProps<"ResetPasswordSuccess">;

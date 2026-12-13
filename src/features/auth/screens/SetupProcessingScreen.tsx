@@ -20,7 +20,7 @@ import {
   RefreshCw,
   UtensilsCrossed,
 } from "lucide-react-native";
-import { colors, radius, shadows, spacing, typography } from "../../../theme";
+import { colors, radius, shadows, spacing, typography } from "../../../theme/tokens";
 import { useAuthStore } from "../store/authStore";
 
 const STATUS_MESSAGES = [

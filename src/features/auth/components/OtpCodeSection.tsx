@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { AlertCircle, Clock, Delete, RotateCcw } from "lucide-react-native";
-import { colors, radius, shadows, spacing, typography } from "../../../theme";
+import { colors, radius, shadows, spacing, typography } from "../../../theme/tokens";
 
 interface OtpCodeSectionProps {
   code: string;

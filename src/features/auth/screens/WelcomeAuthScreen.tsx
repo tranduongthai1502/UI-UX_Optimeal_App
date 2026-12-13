@@ -2,8 +2,8 @@ import React from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { AppButton } from "../../../shared/components";
-import { colors, spacing, typography } from "../../../theme";
+import { AppButton } from "../../../shared/components/AppButton";
+import { colors, spacing, typography } from "../../../theme/tokens";
 import { useAuthStore } from "../store/authStore";
 
 /**

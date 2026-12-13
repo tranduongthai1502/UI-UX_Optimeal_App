@@ -39,6 +39,7 @@ function load(file) {
   return exports;
 }
 const store = load("src/demo/store.ts").useDemoStore;
+const getRecentlyReceived = load("src/demo/receivedFood.ts").getRecentlyReceived;
 const get = () => store.getState();
 get().reset();
 const initial = get().batches[0].remaining;
@@ -55,6 +56,8 @@ assert.equal(
 );
 assert.equal(get().handover(ticket.id, "xxxx"), false);
 assert.equal(get().handover(ticket.id, ticket.pin), true);
+assert.ok(get().tickets.find((item) => item.id === ticket.id).receivedAt);
+assert.equal(getRecentlyReceived(get().tickets, get().batches)[0].title, "Cơm chay yêu thương");
 assert.equal(
   get().handover(ticket.id, ticket.pin),
   false,
@@ -72,6 +75,7 @@ assert.ok(second);
 const before = get().batches.find((b) => b.id === "b2").remaining;
 get().cancel(second.id);
 get().cancel(second.id);
+assert.equal(getRecentlyReceived(get().tickets, get().batches).length, 1, "Cancelled reservations are not received food");
 assert.equal(
   get().batches.find((b) => b.id === "b2").remaining,
   before + 1,
@@ -129,6 +133,15 @@ assert.equal(
   ]),
   false,
 );
+store.setState({ stock: get().stock.map((item) => item.id === "s1" ? { ...item, quantity: 0.25 } : item) });
+get().saveStock({ id: "extra-spinach", name: "Cải bó xôi", quantity: 500, unit: "g", days: 0, emoji: "🥬" });
+assert.equal(get().finishCooking("split-lots", [{ name: "Cải bó xôi", amount: 0.6, unit: "kg" }]), true);
+assert.equal(get().stock.find((item) => item.id === "extra-spinach").quantity, 0);
+assert.equal(get().stock.find((item) => item.id === "s1").quantity, 0.15);
+assert.equal(get().finishCooking("duplicate-needs", [
+  { name: "Cải bó xôi", amount: 0.1, unit: "kg" },
+  { name: "Cải bó xôi", amount: 0.1, unit: "kg" },
+]), false, "Repeated ingredients cannot consume more than total stock");
 get().toggleLike("p1");
 get().toggleLike("p1");
 assert.equal(get().likes.length, 0);

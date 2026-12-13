@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { User, UserRole } from "../../../shared/types";
+import type { User, UserRole } from "../../../shared/types/domain";
 
 interface AuthState {
   isAuthenticated: boolean;

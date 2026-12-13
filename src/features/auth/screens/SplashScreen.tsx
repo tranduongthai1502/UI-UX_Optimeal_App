@@ -16,7 +16,7 @@ import Animated, {
 import { Heart, Leaf, Sprout } from "lucide-react-native";
 import { AuthScreenProps } from "../../../navigation/authTypes";
 
-import { colors, radius, spacing } from "../../../theme";
+import { colors, radius, spacing } from "../../../theme/tokens";
 
 type Props = AuthScreenProps<"Splash">;
 

@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { convertQuantity } from "./quantity";
-import { Batch, Ticket, StockItem, initialBatches, initialStock } from "./data";
+import { Batch, Ticket, StockItem, Recipe, initialBatches, initialStock } from "./data";
 
 type ManualMenu = {
   id: string;
@@ -13,6 +13,8 @@ type ManualMenu = {
   servings: number;
 };
 type DemoState = {
+  generatedRecipes: Recipe[];
+  saveGeneratedRecipes: (recipes: Recipe[]) => void;
   manualMenus: ManualMenu[];
   saveManualMenu: (menu: ManualMenu) => void;
   batches: Batch[];
@@ -59,6 +61,7 @@ type DemoState = {
   reset: () => void;
 };
 const seed = () => ({
+  generatedRecipes: [] as Recipe[],
   manualMenus: [] as ManualMenu[],
   batches: initialBatches.map((x) => ({ ...x })),
   stock: initialStock.map((x) => ({ ...x })),
@@ -80,6 +83,8 @@ export const useDemoStore = create<DemoState>()(
   persist(
     (set, get) => ({
       ...seed(),
+      saveGeneratedRecipes: (recipes) =>
+        set((s) => ({ generatedRecipes: [...recipes, ...s.generatedRecipes].slice(0, 30) })),
       saveManualMenu: (menu) =>
         set((s) => ({ manualMenus: [menu, ...s.manualMenus] })),
       setAiPriority: (aiPriority) => set({ aiPriority }),
@@ -182,7 +187,7 @@ export const useDemoStore = create<DemoState>()(
           return false;
         set((s) => ({
           tickets: s.tickets.map((x) =>
-            x.id === id ? { ...x, status: "done" } : x,
+            x.id === id ? { ...x, status: "done", receivedAt: Date.now() } : x,
           ),
           points: s.points + 25,
         }));
@@ -199,30 +204,27 @@ export const useDemoStore = create<DemoState>()(
       finishCooking: (id, needs) => {
         const s = get();
         if (s.cooked.includes(id)) return false;
-        if (
-          needs.some(
-            (n) =>
-              !s.stock.some(
-                (x) =>
-                  x.name === n.name &&
-                  x.quantity >= convertQuantity(n.amount, n.unit, x.unit),
-              ),
-          )
-        )
-          return false;
+        const remaining = new Map(s.stock.map((item) => [item.id, item.quantity]));
+        for (const need of needs) {
+          if (!Number.isFinite(need.amount) || need.amount <= 0) return false;
+          let required = need.amount;
+          const matches = s.stock
+            .filter((item) => item.name.toLowerCase() === need.name.toLowerCase())
+            .sort((a, b) => a.days - b.days);
+          for (const item of matches) {
+            const available = convertQuantity(remaining.get(item.id) ?? 0, item.unit, need.unit);
+            if (!Number.isFinite(available)) continue;
+            const used = Math.min(required, available);
+            remaining.set(item.id, Math.max(0, (remaining.get(item.id) ?? 0) - convertQuantity(used, need.unit, item.unit)));
+            required -= used;
+            if (required <= 0.000001) break;
+          }
+          if (required > 0.000001) return false;
+        }
         set({
           stock: s.stock.map((x) => ({
             ...x,
-            quantity: Math.max(
-              0,
-              x.quantity -
-                needs
-                  .filter((n) => n.name === x.name)
-                  .reduce(
-                    (q, n) => q + convertQuantity(n.amount, n.unit, x.unit),
-                    0,
-                  ),
-            ),
+            quantity: Math.max(0, Number((remaining.get(x.id) ?? x.quantity).toFixed(4))),
           })),
           cooked: [id, ...s.cooked],
           points: s.points + 50,

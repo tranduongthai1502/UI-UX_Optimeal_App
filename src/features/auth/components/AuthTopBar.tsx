@@ -1,7 +1,7 @@
 import React from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronLeft, User } from "lucide-react-native";
-import { colors, radius, spacing, typography } from "../../../theme";
+import { colors, radius, spacing, typography } from "../../../theme/tokens";
 
 interface AuthTopBarProps {
   title: string;

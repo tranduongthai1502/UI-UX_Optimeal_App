@@ -1097,6 +1097,13 @@ export function Receipt() {
         </P>
       </Card>
       <Button title="Xem tác động & huy hiệu" onPress={() => go("impact")} />
+      {t?.status === "done" && (
+        <Button
+          title="Gợi ý nấu từ món đã nhận"
+          secondary
+          onPress={() => go("menu-options", { sourceMode: "recent" })}
+        />
+      )}
       <Button
         title="Xem lịch sử thực phẩm"
         secondary

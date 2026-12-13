@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, View, ViewStyle } from "react-native";
-import { colors, radius, shadows, spacing } from "../../theme";
+import { colors, radius, shadows, spacing } from "../../theme/tokens";
 
 interface AppCardProps {
   children: React.ReactNode;

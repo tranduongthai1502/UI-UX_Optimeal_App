@@ -32,6 +32,7 @@ export type Ticket = {
   slot: string;
   pin: string;
   expires: number;
+  receivedAt?: number;
   status: "active" | "done" | "cancelled" | "expired";
 };
 export type Recipe = {
@@ -42,6 +43,9 @@ export type Recipe = {
   tags: string[];
   ingredients: { name: string; amount: number; unit: string }[];
   steps: string[];
+  baseServings?: number;
+  aiGenerated?: boolean;
+  safetyNotes?: string[];
 };
 export const initialBatches: Batch[] = [
   {

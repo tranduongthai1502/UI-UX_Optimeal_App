@@ -10,8 +10,8 @@ import {
   Sparkles,
   Utensils,
 } from "lucide-react-native";
-import { AppButton } from "../../../shared/components";
-import { colors, radius, shadows, spacing, typography } from "../../../theme";
+import { AppButton } from "../../../shared/components/AppButton";
+import { colors, radius, shadows, spacing, typography } from "../../../theme/tokens";
 
 interface TooltipGuideModalProps {
   visible: boolean;
