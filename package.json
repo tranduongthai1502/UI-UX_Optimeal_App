@@ -52,8 +52,11 @@
   "scripts": {
     "check:auth": "node scripts/check-auth-flow.cjs",
     "check:domain": "node scripts/check-domain.cjs",
+    "check:ai": "node scripts/check-ai-server.cjs",
     "check:ui": "node scripts/smoke-ui.cjs",
+    "ai:server": "node --env-file-if-exists=$HOME/.config/optimeal/ai.env server/ai-server.mjs",
     "start:tunnel": "expo start --tunnel",
+    "start:lan": "node node_modules/expo/bin/cli start --lan",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src App.tsx index.ts",
     "start": "expo start",

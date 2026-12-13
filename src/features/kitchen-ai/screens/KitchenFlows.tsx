@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import * as ImagePicker from "expo-image-picker";
 import { recipes, Recipe } from "../../../demo/data";
 import { convertQuantity } from "../../../demo/quantity";
 import { useDemoStore } from "../../../demo/store";
+import { getRecentlyReceived } from "../../../demo/receivedFood";
+import { generateMenu, scanIngredients, ScanResult } from "../aiClient";
 import {
   Button,
   Card,
@@ -50,7 +53,11 @@ export function FoodPhoto({
 }
 export function KitchenHome() {
   const stock = useDemoStore((x) => x.stock);
+  const tickets = useDemoStore((x) => x.tickets);
+  const batches = useDemoStore((x) => x.batches);
+  const received = useMemo(() => getRecentlyReceived(tickets, batches), [tickets, batches]);
   const saved = useDemoStore((x) => x.saved);
+  const generated = useDemoStore((x) => x.generatedRecipes);
   const soon = stock.filter((x) => x.days <= 1 && x.quantity > 0);
   return (
     <Page
@@ -87,8 +94,15 @@ export function KitchenHome() {
         </Pressable>
       </Card>
       <Button title="✧ Tạo thực đơn mới" onPress={() => go("menu-options")} />
+      {received.length > 0 && (
+        <Card tint={C.soft}>
+          <Text style={s.bold}>Đã nhận gần đây · {received.length} món</Text>
+          <P>{received.slice(0, 2).map((item) => item.title).join(", ")}</P>
+          <Button title="Gợi ý nấu từ món đã nhận" secondary onPress={() => go("menu-options", { sourceMode: "recent" })} />
+        </Card>
+      )}
       <Text style={[s.small, { textAlign: "center" }]}>
-        Mô phỏng gợi ý · Ưu tiên nguyên liệu sắp hết hạn
+        Gợi ý từ kho thực tế · Ưu tiên nguyên liệu sắp hết hạn
       </Text>
       <Row between>
         <H>Gợi ý gần đây</H>
@@ -96,7 +110,7 @@ export function KitchenHome() {
           <Text style={{ color: C.green }}>Xem tất cả</Text>
         </Pressable>
       </Row>
-      {recipes.slice(0, 2).map((r, i) => (
+      {[...generated, ...recipes].slice(0, 2).map((r, i) => (
         <Pressable key={r.id} onPress={() => go("recipe", { id: r.id })}>
           <Card>
             <Row>
@@ -110,8 +124,8 @@ export function KitchenHome() {
               />
               <View style={{ flex: 1, gap: 6 }}>
                 <Text style={s.small}>
-                  {i ? "Hôm qua" : "Hôm nay"} ·{" "}
-                  {saved.includes(r.id) ? "Đã lưu" : "Gợi ý mẫu"}
+                  {r.aiGenerated ? "AI đã tạo" : "Gợi ý mẫu"} ·{" "}
+                  {saved.includes(r.id) ? "Đã lưu" : "Chưa lưu"}
                 </Text>
                 <Text style={s.bold}>
                   {i ? "Bữa trưa đủ chất" : "Bữa tối thanh nhẹ"}
@@ -297,7 +311,7 @@ export function IngredientForm() {
       />
       <Card tint="#FFF4DF">
         <P>
-          Hạn dùng nhập theo nhãn thực tế. Gợi ý từ ảnh chỉ là dữ liệu mô phỏng.
+          Hạn dùng phải dựa trên nhãn và tình trạng thực tế. AI không xác định được độ an toàn thực phẩm từ ảnh.
         </P>
       </Card>
       {item &&
@@ -321,38 +335,47 @@ export function IngredientForm() {
   );
 }
 export function ScanIngredient({ waiting = false }: { waiting?: boolean }) {
-  const [phase, setPhase] = useState(waiting ? "loading" : "capture");
+  const [phase, setPhase] = useState<"capture" | "loading" | "results">("capture");
   const save = useDemoStore((x) => x.saveStock);
-  const [spinach, setSpinach] = useState("4.7");
-  const [tofu, setTofu] = useState("3");
-  useEffect(() => {
-    if (phase !== "loading") return;
-    const t = setTimeout(() => setPhase("results"), 1800);
-    return () => clearTimeout(t);
-  }, [phase]);
+  const [photo, setPhoto] = useState<string>();
+  const [items, setItems] = useState<(Omit<ScanResult, "quantity"> & { quantity: string })[]>([]);
+  const [days, setDays] = useState("1");
+  const [error, setError] = useState("");
+  const pick = async (camera: boolean) => {
+    try {
+      if (camera) {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) { setError("Cần cấp quyền camera để chụp ảnh."); return; }
+      }
+      const result = camera
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], base64: true, quality: 0.5 })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], base64: true, quality: 0.5 });
+      if (result.canceled || !result.assets[0]?.base64) return;
+      const asset = result.assets[0];
+      const mime = asset.mimeType && ["image/jpeg", "image/png", "image/webp"].includes(asset.mimeType) ? asset.mimeType : "image/jpeg";
+      setPhoto(asset.uri);
+      setError("");
+      setPhase("loading");
+      const found = await scanIngredients(`data:${mime};base64,${asset.base64}`);
+      setItems(found.map((item) => ({ ...item, quantity: String(item.quantity) })));
+      setPhase("results");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không thể nhận diện ảnh.");
+      setPhase("capture");
+    }
+  };
   const add = () => {
-    if (
-      Number(spinach) <= 0 ||
-      Number(tofu) <= 0 ||
-      !Number.isFinite(Number(spinach)) ||
-      !Number.isFinite(Number(tofu))
-    ) {
-      tell("Kiểm tra số lượng trước khi lưu.");
+    if (!items.length || items.some((item) => !item.name.trim() || !item.quantity.trim() || !Number.isFinite(Number(item.quantity)) || Number(item.quantity) <= 0) || !days.trim() || !Number.isInteger(Number(days)) || Number(days) < 0) {
+      tell("Kiểm tra tên, số lượng và số ngày còn dùng trước khi lưu.");
       return;
     }
-    const state = useDemoStore.getState();
-    for (const [name, q, emoji] of [
-      ["Cải bó xôi", Number(spinach), "🥬"],
-      ["Đậu phụ", Number(tofu), "🧈"],
-    ] as const) {
-      const current = state.stock.find((x) => x.name === name);
+    for (const item of items) {
+      const current = useDemoStore.getState().stock.find((x) => x.name.toLowerCase() === item.name.trim().toLowerCase() && Number.isFinite(convertQuantity(Number(item.quantity), item.unit, x.unit)));
       save({
-        id: current?.id ?? `scan-${name}-${Date.now()}`,
-        name,
-        quantity: (current?.quantity ?? 0) + q,
-        unit: "kg",
-        days: 1,
-        emoji,
+        id: current?.id ?? `scan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: item.name.trim(), quantity: (current?.quantity ?? 0) + (current ? convertQuantity(Number(item.quantity), item.unit, current.unit) : Number(item.quantity)),
+        unit: current?.unit ?? item.unit, days: Math.min(current?.days ?? Number(days), Number(days)),
+        emoji: current?.emoji ?? "🥬",
       });
     }
     router.replace({
@@ -369,8 +392,8 @@ export function ScanIngredient({ waiting = false }: { waiting?: boolean }) {
         ) : undefined
       }
     >
-      <FoodPhoto kind="spinach" height={235} />
-      <Label>AI Vision · Bản mô phỏng</Label>
+      {photo ? <Image source={{ uri: photo }} style={{ width: "100%", height: 235, borderRadius: 16 }} /> : <FoodPhoto kind="spinach" height={235} />}
+      <Label>{waiting ? "AI Vision · Chọn ảnh để bắt đầu" : "AI Vision · Kiểm tra lại trước khi lưu"}</Label>
       {phase === "loading" ? (
         <>
           <H>Đang phân tích ảnh nguyên liệu…</H>
@@ -381,40 +404,24 @@ export function ScanIngredient({ waiting = false }: { waiting?: boolean }) {
         <>
           <H>Nhận diện nguyên liệu từ ảnh</H>
           <P>
-            Dùng ảnh mẫu để trải nghiệm quét và xác nhận nguyên liệu trước khi
-            thêm vào kho.
+            Chụp hoặc chọn ảnh nguyên liệu. AI sẽ ước lượng tên và số lượng; bạn cần xác nhận trước khi thêm vào kho.
           </P>
-          <Button
-            title="Dùng ảnh mẫu & nhận diện"
-            onPress={() => setPhase("loading")}
-          />
+          {error ? <Label tone="red">{error}</Label> : null}
+          <Button title="Chụp ảnh" onPress={() => { void pick(true); }} />
+          <Button title="Chọn ảnh từ thư viện" secondary onPress={() => { void pick(false); }} />
         </>
       ) : (
         <>
-          <H>Đã nhận diện 2 nguyên liệu</H>
-          <Card>
-            <Field
-              label="Cải bó xôi · kg"
-              value={spinach}
-              onChange={setSpinach}
-              number
-            />
-            <Label>Hạn ước tính: cần dùng hôm nay</Label>
-          </Card>
-          <Card>
-            <Field
-              label="Đậu phụ · kg"
-              value={tofu}
-              onChange={setTofu}
-              number
-            />
-            <Label>Kiểm tra nhãn và tình trạng thực tế</Label>
-          </Card>
-          <Button
-            title="Chụp & nhận diện lại (mẫu)"
-            secondary
-            onPress={() => setPhase("loading")}
-          />
+          <H>{items.length ? `Đã nhận diện ${items.length} nguyên liệu` : "Chưa nhận diện được nguyên liệu"}</H>
+          {items.map((item, index) => <Card key={index}>
+            <Field label="Tên nguyên liệu" value={item.name} onChange={(name) => setItems((all) => all.map((x, i) => i === index ? { ...x, name } : x))} />
+            <Field label={`Số lượng · ${item.unit}`} value={item.quantity} number onChange={(value) => setItems((all) => all.map((x, i) => i === index ? { ...x, quantity: value } : x))} />
+            <Chips options={["kg", "g", "lít", "miếng", "quả"]} value={item.unit} onChange={(unit) => setItems((all) => all.map((x, i) => i === index ? { ...x, unit: unit as ScanResult["unit"] } : x))} />
+            <Button title="Bỏ nguyên liệu này" secondary onPress={() => setItems((all) => all.filter((_, i) => i !== index))} />
+          </Card>)}
+          <Field label="Số ngày còn dùng theo nhãn *" value={days} onChange={setDays} number />
+          <P>AI không xác định hạn dùng hay độ an toàn từ ảnh. Kiểm tra nhãn và thực phẩm thực tế.</P>
+          <Button title="Chọn ảnh khác" secondary onPress={() => setPhase("capture")} />
           <P>Chỉ cập nhật kho khi bạn bấm Thêm vào kho.</P>
         </>
       )}
@@ -422,8 +429,13 @@ export function ScanIngredient({ waiting = false }: { waiting?: boolean }) {
   );
 }
 export function MenuOptions() {
+  const { sourceMode: initialSource } = useLocalSearchParams<{ sourceMode?: string }>();
   const servings = useDemoStore((x) => x.servings);
   const setServings = useDemoStore((x) => x.setServings);
+  const tickets = useDemoStore((x) => x.tickets);
+  const batches = useDemoStore((x) => x.batches);
+  const received = useMemo(() => getRecentlyReceived(tickets, batches), [tickets, batches]);
+  const [sourceMode, setSourceMode] = useState<"stock" | "recent">(initialSource === "recent" ? "recent" : "stock");
   const [meal, setMeal] = useState("Bữa trưa");
   const [device, setDevice] = useState("Bếp gas");
   const [diet, setDiet] = useState("Ăn chay");
@@ -434,11 +446,26 @@ export function MenuOptions() {
       footer={
         <Button
           title="Tạo thực đơn"
-          onPress={() => go("analyzing", { meal, diet })}
+          onPress={() => go("analyzing", { meal, diet, device, sourceMode, priority: priority ? "Hết hạn gần nhất" : useDemoStore.getState().aiPriority })}
         />
       }
     >
       <H sub="Phù hợp với bếp và người nhận của bạn.">Hôm nay, mình nấu gì?</H>
+      <Text style={s.bold}>Nguồn gợi ý</Text>
+      <Chips
+        options={["Kho hiện tại", "Đã nhận gần đây"]}
+        value={sourceMode === "recent" ? "Đã nhận gần đây" : "Kho hiện tại"}
+        onChange={(value) => setSourceMode(value === "Đã nhận gần đây" ? "recent" : "stock")}
+      />
+      {sourceMode === "recent" && (
+        <Card tint={C.soft}>
+          <Text style={s.bold}>{received.length} món đã xác nhận nhận trong 30 ngày</Text>
+          {received.length ? received.slice(0, 3).map((item) => (
+            <P key={item.id}>• {item.title} · {item.quantity} {item.unit}</P>
+          )) : <P>Chưa có món đã nhận. Hãy xác nhận bàn giao một món trước khi chọn nguồn này.</P>}
+          <P>AI dùng thông tin này để gợi ý. Hãy kiểm tra thành phần, lượng thực còn lại và bảo quản trước khi nấu.</P>
+        </Card>
+      )}
       <Card>
         <Row between>
           <Text style={s.bold}>Số suất</Text>
@@ -475,8 +502,7 @@ export function MenuOptions() {
       />
       <Card tint={C.soft}>
         <P>
-          Gợi ý trong bản demo dựa trên thực đơn mẫu. Hãy tự kiểm tra thành
-          phần, dị ứng và nguyên liệu trước khi nấu.
+          AI sẽ dựa trên kho hiện tại và yêu cầu của bạn. Hãy kiểm tra thành phần, dị ứng và định lượng trước khi nấu.
         </P>
       </Card>
     </Page>
@@ -484,39 +510,46 @@ export function MenuOptions() {
 }
 export function Analysis({ insufficient = false }: { insufficient?: boolean }) {
   const stock = useDemoStore((x) => x.stock);
-  const { diet } = useLocalSearchParams<{ diet?: string }>();
-  const empty = insufficient || !stock.some((x) => x.quantity > 0);
+  const tickets = useDemoStore((x) => x.tickets);
+  const batches = useDemoStore((x) => x.batches);
+  const received = useMemo(() => getRecentlyReceived(tickets, batches), [tickets, batches]);
+  const servings = useDemoStore((x) => x.servings);
+  const { diet, meal, device, priority, sourceMode } = useLocalSearchParams<{ diet?: string; meal?: string; device?: string; priority?: string; sourceMode?: string }>();
+  const source = sourceMode === "recent" ? "recent" : "stock";
+  const empty = insufficient || (source === "recent" ? received.length === 0 : !stock.some((x) => x.quantity > 0));
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (empty) return;
-    const t = setTimeout(
-      () =>
-        router.replace({
-          pathname: "/screen/[name]",
-          params: { name: "suggestions", diet: diet ?? "Ăn chay" },
-        }),
-      2000,
-    );
-    return () => clearTimeout(t);
-  }, [empty, diet]);
+    let active = true;
+    generateMenu({ stock: stock.filter((x) => x.quantity > 0), received: source === "recent" ? received : [], source, servings, meal: meal ?? "Bữa trưa", diet: diet ?? "Ăn chay", device: device ?? "Bếp gas", priority: priority ?? "Hết hạn gần nhất" })
+      .then((items) => {
+        if (!active) return;
+        useDemoStore.getState().saveGeneratedRecipes(items);
+        router.replace({ pathname: "/screen/[name]", params: { name: "suggestions", source: "ai", inputSource: source, ids: items.map((x) => x.id).join(",") } });
+      })
+      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Không thể tạo thực đơn."); });
+    return () => { active = false; };
+  }, [empty, stock, received, source, servings, meal, diet, device, priority, attempt]);
   return (
     <Page title="Trợ lý AI">
       <Label>
-        Bữa trưa cộng đồng · {useDemoStore.getState().servings} suất
+        {meal ?? "Bữa trưa"} cộng đồng · {servings} suất
       </Label>
       <Hero
-        emoji={empty ? "⚠️" : "✨"}
-        title={empty ? "AI chưa đủ dữ liệu để gợi ý" : "AI đang phân tích"}
+        emoji={empty || error ? "⚠️" : "✨"}
+        title={empty ? "AI chưa đủ dữ liệu để gợi ý" : error ? "Chưa thể tạo thực đơn" : "AI đang phân tích"}
         sub={
           empty
-            ? "Chưa có nguyên liệu khả dụng trong kho. Bạn có thể thêm nguyên liệu hoặc tự tạo thực đơn."
-            : "Đang ưu tiên nguyên liệu sắp hết hạn…"
+            ? source === "recent" ? "Chưa có món đã xác nhận nhận trong 30 ngày. Hãy nhận thực phẩm rồi thử lại." : "Chưa có nguyên liệu khả dụng trong kho. Bạn có thể thêm nguyên liệu hoặc tự tạo thực đơn."
+            : error || (source === "recent" ? "Đang tạo gợi ý từ món đã nhận gần đây…" : "Đang chọn công thức theo kho và số suất…")
         }
       />
       {empty ? (
         <>
           <Button
-            title="Bổ sung nguyên liệu"
-            onPress={() => go("ingredient")}
+            title={source === "recent" ? "Xem lịch sử thực phẩm" : "Bổ sung nguyên liệu"}
+            onPress={() => go(source === "recent" ? "activity" : "ingredient")}
           />
           <Button
             title="Tự tạo thực đơn"
@@ -524,28 +557,36 @@ export function Analysis({ insufficient = false }: { insufficient?: boolean }) {
             onPress={() => go("manual-menu")}
           />
         </>
+      ) : error ? (
+        <>
+          <Button title="Thử lại" onPress={() => { setError(""); setAttempt((x) => x + 1); }} />
+          <Button title="Tạo thực đơn thủ công" secondary onPress={() => go("manual-menu")} />
+        </>
       ) : (
         <>
           <Progress value={72} />
           <Card>
             <P>✓ Đã kiểm tra kho nguyên liệu hiện có</P>
-            <P>◉ Đang chọn công thức mẫu phù hợp</P>
+            <P>◉ Đang tạo công thức phù hợp</P>
             <P>○ Tính định lượng theo số suất đã chọn</P>
           </Card>
-          <Label>Gợi ý mô phỏng · không gọi dịch vụ AI</Label>
+          <Label>Đang kết nối AI server</Label>
         </>
       )}
     </Page>
   );
 }
 export function Suggestions() {
-  const { diet } = useLocalSearchParams<{ diet?: string }>();
-  const list =
-    diet === "Tránh đậu nành"
-      ? recipes.filter((r) => !r.ingredients.some((i) => i.name === "Đậu phụ"))
-      : recipes;
+  const { diet, source, inputSource, ids } = useLocalSearchParams<{ diet?: string; source?: string; inputSource?: string; ids?: string }>();
+  const generated = useDemoStore((x) => x.generatedRecipes);
+  const stock = useDemoStore((x) => x.stock);
+  const selected = ids?.split(",") ?? [];
+  const list = source === "ai"
+    ? generated.filter((r) => selected.includes(r.id))
+    : diet === "Tránh đậu nành" ? recipes.filter((r) => !r.ingredients.some((i) => i.name === "Đậu phụ")) : recipes;
   return (
     <Page title="Gợi ý thực đơn">
+      {inputSource === "recent" && <Card tint={C.soft}><P>Gợi ý dựa trên món đã nhận gần đây. Hãy kiểm tra thành phần, số lượng và độ an toàn thực tế; món chưa được ghi vào kho sẽ hiện là cần bổ sung.</P></Card>}
       <H sub="Kiểm tra nguyên liệu cần bổ sung trước khi nấu.">
         Từ kho đến bữa ngon
       </H>
@@ -553,6 +594,7 @@ export function Suggestions() {
         <Label>{useDemoStore.getState().servings} suất</Label>
         <Label>Ưu tiên dùng hôm nay</Label>
       </Row>
+      {!list.length && <Card><P>Chưa có gợi ý. Hãy tạo thực đơn mới.</P></Card>}
       {list.map((r, i) => (
         <Card key={r.id}>
           <FoodPhoto kind={i === 1 ? "salad" : "soup"} />
@@ -561,9 +603,7 @@ export function Suggestions() {
           <P>
             {r.minutes} phút · {r.tags.join(" · ")}
           </P>
-          <Card tint="#FFF4DF">
-            <P>Ưu tiên nguyên liệu có sẵn. Lượng thực tế cần tùy số suất.</P>
-          </Card>
+          <Card tint="#FFF4DF"><P>{r.ingredients.filter((item) => stock.filter((x) => x.name.toLowerCase() === item.name.toLowerCase()).reduce((total, x) => { const amount = convertQuantity(x.quantity, x.unit, item.unit); return total + (Number.isFinite(amount) ? amount : 0); }, 0) < item.amount).length} nguyên liệu cần bổ sung hoặc chưa đủ số lượng · Kiểm tra trước khi nấu.</P></Card>
           <Button
             title="Xem chi tiết"
             secondary
@@ -581,12 +621,13 @@ export function Suggestions() {
 }
 function useRecipe() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  return recipes.find((r) => r.id === id) ?? recipes[0];
+  const generated = useDemoStore((x) => x.generatedRecipes);
+  return generated.find((r) => r.id === id) ?? recipes.find((r) => r.id === id) ?? recipes[0];
 }
 function scaled(r: Recipe, n: number) {
   return r.ingredients.map((i) => ({
     ...i,
-    amount: Number(((i.amount * n) / 50).toFixed(2)),
+    amount: Number(((i.amount * n) / (r.baseServings ?? 50)).toFixed(2)),
   }));
 }
 export function RecipeDetail() {
@@ -617,11 +658,7 @@ export function RecipeDetail() {
       }
     >
       <FoodPhoto kind={r.id === "r2" ? "salad" : "soup"} height={210} />
-      <H sub={`${n} suất · ${r.minutes} phút · Món chay`}>{r.title}</H>
-      <P>
-        Thanh nhẹ, giàu rau xanh và đạm thực vật. Dùng cùng cơm cho bữa trưa
-        cộng đồng.
-      </P>
+      <H sub={`${n} suất · ${r.minutes} phút · ${r.tags.join(" · ")}`}>{r.title}</H>
       <Card tint="#FFF4DF">
         <P>
           Ưu tiên nguyên liệu trong kho hôm nay. Kiểm tra lượng cần dùng trước
@@ -647,6 +684,7 @@ export function RecipeDetail() {
           </Text>
         </Card>
       ))}
+      {r.safetyNotes?.length ? <Card tint="#FFF4DF">{r.safetyNotes.map((note, i) => <P key={i}>• {note}</P>)}</Card> : null}
       <MenuRow
         emoji="🛡️"
         title="Lưu ý an toàn & dị ứng"
@@ -671,10 +709,10 @@ export function IngredientCheck({
   const n = useDemoStore((x) => x.servings);
   const needs = scaled(r, n);
   const available = (name: string, unit: string) => {
-    const item = stock.find((x) => x.name === name);
-    if (!item) return 0;
-    const n = convertQuantity(item.quantity, item.unit, unit);
-    return Number.isFinite(n) ? n : 0;
+    return stock.filter((item) => item.name.toLowerCase() === name.toLowerCase()).reduce((total, item) => {
+      const amount = convertQuantity(item.quantity, item.unit, unit);
+      return total + (Number.isFinite(amount) ? amount : 0);
+    }, 0);
   };
   const missing = needs.filter((i) => available(i.name, i.unit) < i.amount);
   return (
@@ -979,13 +1017,14 @@ export function ManualMenu() {
 }
 export function MenuHistory() {
   const manual = useDemoStore((x) => x.manualMenus);
+  const generated = useDemoStore((x) => x.generatedRecipes);
   const saved = useDemoStore((x) => x.saved);
   const cooked = useDemoStore((x) => x.cooked);
   return (
     <Page title="Lịch sử thực đơn">
       <H>Những bữa ăn đã tạo</H>
-      <Label>{saved.length + cooked.length} hoạt động của bạn</Label>
-      {recipes.map((r) => (
+      <Label>{generated.length + manual.length} thực đơn đã tạo</Label>
+      {[...generated, ...recipes].map((r) => (
         <Card key={r.id}>
           <H>{r.title}</H>
           <P>
@@ -996,7 +1035,7 @@ export function MenuHistory() {
               ? "Đã lưu"
               : cooked.some((x) => x.startsWith(r.id))
                 ? "Đã nấu"
-                : "Gợi ý có sẵn"}
+                : r.aiGenerated ? "AI đã tạo" : "Gợi ý có sẵn"}
           </Label>
           <Button
             title="Dùng lại"

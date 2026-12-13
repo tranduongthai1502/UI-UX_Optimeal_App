@@ -2,7 +2,7 @@
 
 ## Phạm vi
 
-Ứng dụng dùng React Native, Expo SDK 58 và Expo Router, có 5 tab: Trang chủ, Bản đồ, Bếp AI, Cộng đồng, Hồ sơ. Toàn bộ nội dung dùng dữ liệu ảo; không cần database, tài khoản dịch vụ hay API key.
+Ứng dụng dùng React Native, Expo SDK 58 và Expo Router, có 5 tab: Trang chủ, Bản đồ, Bếp AI, Cộng đồng, Hồ sơ. Các luồng khác dùng dữ liệu demo; tạo thực đơn và quét nguyên liệu có thể gọi OpenAI qua server theo hướng dẫn trong README.
 
 | Thiết kế | Nơi triển khai / điểm truy cập |
 | --- | --- |
@@ -15,8 +15,8 @@
 | 03.08, 03.16 | Sửa/đóng mẻ; tiến độ, vé và lịch sử của từng mẻ |
 | 03.09–03.11 | Chọn số phần, khung giờ, cam kết → vé QR/PIN có thời hạn → tuyến đường minh họa |
 | 03.12–03.15 | Quét QR mô phỏng, nhánh lỗi/hết hạn, PIN dự phòng, biên nhận |
-| 04.01–04.07, 04.05b, 04.06b | Bếp AI, kho đủ/trống, thêm/sửa/xóa nguyên liệu, quét ảnh mẫu và chờ nhận diện, sắp hết hạn |
-| 04.08–04.12c, 04.09b | Tùy chỉnh khẩu phần/chế độ ăn → chờ mô phỏng → gợi ý / thiếu dữ liệu → công thức → đủ/thiếu/thay thế nguyên liệu |
+| 04.01–04.07, 04.05b, 04.06b | Bếp AI, kho đủ/trống, thêm/sửa/xóa nguyên liệu, chụp/chọn ảnh và nhận diện qua AI, sắp hết hạn |
+| 04.08–04.12c, 04.09b | Tùy chỉnh khẩu phần/chế độ ăn → AI tạo công thức từ kho / báo thiếu dữ liệu hoặc lỗi cấu hình → kiểm tra nguyên liệu |
 | 04.13–04.14 | Checklist bước nấu, đồng hồ đếm ngược, xem trước lượng bị trừ, xác nhận trừ kho |
 | 04.15–04.20 | Thực đơn thủ công, lịch sử, chia sẻ hệ thống, đánh giá, ưu tiên AI, thống kê minh họa |
 | 05.01, 05.03–05.07 | Hồ sơ, bảng xếp hạng, huy hiệu, cài đặt, FAQ tìm kiếm/mở rộng, trợ lý trả lời theo từ khóa |
@@ -32,17 +32,17 @@ Danh mục URL để kiểm tra: `src/navigation/catalog.ts`, trang `/preview`. 
 - Ghim: Vị trí → Thông tin/ảnh → Xem trước → Đăng; chỉnh sửa/đóng từ Hồ sơ → Mẻ của tôi.
 - Nhận: Bản đồ → Chi tiết → Giữ 1–2 phần → Vé QR/PIN. Hủy hoặc hết hạn trả phần về mẻ. Vé đã bàn giao không được dùng/hủy lần nữa.
 - Bàn giao: Mở vé → Mô phỏng đến nơi → Quét QR hợp lệ hoặc nhập PIN của vé. Có nhánh QR lỗi, PIN sai, hết hạn và vé đã sử dụng. Thành công cộng điểm đúng một lần.
-- Bếp: Kho → Thêm nguyên liệu / ảnh mẫu → Tạo thực đơn → Kiểm tra định lượng → Checklist nấu → Xác nhận. Thiếu nguyên liệu chặn trừ kho, hỗ trợ quy đổi g/kg và không trừ lặp cho cùng lần nấu.
-- Dữ liệu mẻ, vé, kho, tên, thích/lưu, thực đơn thủ công, cài đặt, đánh giá và báo cáo được lưu cục bộ bằng AsyncStorage. Lời nhắn cộng đồng và điểm phát thêm mới ghi rõ chỉ lưu trong phiên.
+- Bếp: Kho → Thêm nguyên liệu / nhận diện ảnh → Tạo thực đơn → Kiểm tra định lượng → Checklist nấu → Xác nhận. Thiếu nguyên liệu chặn trừ kho, hỗ trợ quy đổi g/kg và không trừ lặp cho cùng lần nấu.
+- Dữ liệu mẻ, vé, kho, tên, thích/lưu, công thức AI đã tạo, thực đơn thủ công, cài đặt, đánh giá và báo cáo được lưu cục bộ bằng AsyncStorage. Lời nhắn cộng đồng và điểm phát thêm mới ghi rõ chỉ lưu trong phiên.
 
 ## Ranh giới của bản demo
 
 - Bản đồ là ảnh nền trích từ tham chiếu và pin tương tác, không phải vị trí GPS hoặc điều hướng thực tế.
 - QR là mã tạo từ vé thật trong dữ liệu cục bộ, còn camera quét là thao tác mô phỏng có nút thử hợp lệ/lỗi; không gửi dữ liệu camera.
-- Gợi ý thực đơn và nhận diện ảnh dùng mẫu, chat dùng từ khóa; không gọi mô hình AI hay gửi SMS/push.
+- Bếp AI có thể gọi Gemini hoặc OpenAI qua server cục bộ khi được cấu hình như README: tạo công thức theo kho và nhận diện ảnh; không cấu hình thì hiển thị lỗi rõ ràng. Chat hỗ trợ vẫn dùng từ khóa; không gửi SMS/push.
 - Chọn ảnh từ thư viện và mở bảng chia sẻ dùng API hệ thống; hủy chọn được xử lý.
 - Biểu đồ, bảng xếp hạng và huy hiệu có số liệu mẫu. Không thanh toán, không liên hệ bên thứ ba, không tự gửi báo cáo ra ngoài thiết bị.
-- Chưa kiểm tra bằng thiết bị iOS/Android thật; xuất bundle thành công chỉ xác nhận mã đóng gói được.
+- Đã thử tạo thực đơn và nhận diện ảnh bằng Gemini API thật; các luồng OpenAI được thử với phản hồi giả lập vì tài khoản hiện không có tín dụng. Chưa kiểm tra bằng thiết bị iOS/Android thật.
 
 ## Kiểm tra
 

@@ -66,9 +66,10 @@ const path = require("node:path");
   await page.getByRole("button", { name: "Đăng lên bản đồ ngay" }).click();
   await page.waitForURL("**/screen/published**");
   console.log("PASS pin location -> information -> preview -> published");
-  await page.goto(base + "/screen/menu-options");
-  await page.getByRole("button", { name: "Tạo thực đơn", exact: true }).click();
-  await page.waitForURL("**/screen/suggestions**");
+  await page.goto(base + "/screen/insufficient");
+  await page.getByText("AI chưa đủ dữ liệu để gợi ý").waitFor();
+  console.log("PASS insufficient inventory state with manual option");
+  await page.goto(base + "/screen/suggestions");
   await page
     .getByRole("button", { name: "Xem chi tiết", exact: true })
     .first()
@@ -83,7 +84,7 @@ const path = require("node:path");
   await page.getByRole("button", { name: "Xác nhận & trừ kho" }).click();
   await page.waitForURL("**/screen/impact");
   console.log(
-    "PASS menu generation -> recipe -> stock check -> cooking steps -> inventory deduction",
+    "PASS recipe -> stock check -> cooking steps -> inventory deduction",
   );
   const routes = [
     "map",
